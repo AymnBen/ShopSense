@@ -2,7 +2,8 @@ from contextlib import asynccontextmanager
 import hashlib, hmac, json, secrets, time, sqlite3
 from typing import Literal
 from datetime import date
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, Form, Header, Request
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, Form, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -81,11 +82,44 @@ for cls in (
     app.add_exception_handler(cls, known)
 
 
-def auth(request: Request, authorization: str = Header("")):
-    token = authorization.removeprefix("Bearer ")
-    request.state.token = token
+bearer = HTTPBearer(
+    auto_error=False,
+    scheme_name="ShopSense",
+    description=(
+        "Exécutez POST /api/login puis collez uniquement la valeur de token, "
+        "sans guillemets et sans le mot Bearer."
+    ),
+)
+
+
+def auth(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+):
+    if not credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Jeton absent ou mal formaté. Dans Swagger, utilisez Authorize.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = credentials.credentials.strip()
+    if not token or any(ch.isspace() for ch in token):
+        raise HTTPException(
+            status_code=401,
+            detail="Dans Authorize, collez uniquement le jeton, sans préfixe Bearer.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     with connect() as db:
-        return identity(db, token)
+        try:
+            user = identity(db, token)
+        except PermissionError as exc:
+            raise HTTPException(
+                status_code=401,
+                detail="Jeton invalide, révoqué ou expiré. Reconnectez-vous.",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+    request.state.token = token
+    return user
 
 
 def role(name):
