@@ -1,0 +1,4 @@
+# C1 · Annulation
+Une commande validée est annulable uniquement avant son expédition. Une commande déjà expédiée ne peut plus être annulée. Après la livraison, consultez les conditions de retour.
+# C2 · Paiement simulé
+Le paiement est fictif. Aucune donnée bancaire n’est demandée. La validation requiert une confirmation explicite. Un seul code promotionnel s’applique aux articles, hors transport. La remise est arrondie au dirham le plus proche, moitié vers le haut.
