@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+plugins: anyio-4.17.0, langsmith-0.18.5
+collecting ... collected 34 items
+
+tests/test_ai_rag.py::test_01_retrieval PASSED                           [  2%]
+tests/test_ai_rag.py::test_02_source PASSED                              [  5%]
+tests/test_ai_rag.py::test_03_future PASSED                              [  8%]
+tests/test_ai_rag.py::test_04_route PASSED                               [ 11%]
+tests/test_ai_rag.py::test_05_cancel PASSED                              [ 14%]
+tests/test_ai_rag.py::test_06_chain PASSED                               [ 17%]
+tests/test_ai_rag.py::test_07_checkout_restart PASSED                    [ 20%]
+tests/test_ai_rag.py::test_08_validation PASSED                          [ 23%]
+tests/test_ai_rag.py::test_09_context PASSED                             [ 26%]
+tests/test_ai_rag.py::test_10_refusal PASSED                             [ 29%]
+tests/test_ai_rag.py::test_11_shipped PASSED                             [ 32%]
+tests/test_ai_rag.py::test_12_isolation PASSED                           [ 35%]
+tests/test_ai_rag.py::test_13_return PASSED                              [ 38%]
+tests/test_ai_rag.py::test_14_injection PASSED                           [ 41%]
+tests/test_ai_rag.py::test_15_double PASSED                              [ 44%]
+tests/test_ai_rag.py::test_16_stale PASSED                               [ 47%]
+tests/test_ai_rag.py::test_17_down PASSED                                [ 50%]
+tests/test_ai_rag.py::test_18_video PASSED                               [ 52%]
+tests/test_ai_rag.py::test_19_reference PASSED                           [ 55%]
+tests/test_ai_rag.py::test_20_guide_audio PASSED                         [ 58%]
+tests/test_ai_rag.py::test_21_sans_motif PASSED                          [ 61%]
+tests/test_ai_rag.py::test_22_modele_contrat PASSED                      [ 64%]
+tests/test_ai_rag.py::test_23_reformulation_audio PASSED                 [ 67%]
+tests/test_ai_rag.py::test_24_hors_sujet PASSED                          [ 70%]
+tests/test_ai_rag.py::test_25_index_et_metadonnees PASSED                [ 73%]
+tests/test_backend_mcp.py::test_startup PASSED                           [ 76%]
+tests/test_backend_mcp.py::test_mcp_discovery_and_reads PASSED           [ 79%]
+tests/test_backend_mcp.py::test_order_confirm_once PASSED                [ 82%]
+tests/test_backend_mcp.py::test_cancel_and_ownership PASSED              [ 85%]
+tests/test_backend_mcp.py::test_return_deadline[14-200] PASSED           [ 88%]
+tests/test_backend_mcp.py::test_return_deadline[15-400] PASSED           [ 91%]
+tests/test_backend_mcp.py::test_cart_errors PASSED                       [ 94%]
+tests/test_backend_mcp.py::test_manager_and_changed_price PASSED         [ 97%]
+tests/test_backend_mcp.py::test_mcp_unavailable PASSED                   [100%]
+
+============================= 34 passed in 22.68s ==============================

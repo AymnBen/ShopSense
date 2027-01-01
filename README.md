@@ -1,67 +1,246 @@
-# ShopSense · Partie 1
+# ShopSense · Conseiller d’achat et suivi des commandes
 
-**Aymen Benbouhia** ([AymnBen](https://github.com/AymnBen)) · Université Mundiapolis · 3ACINFO · IA V3
+**Université Mundiapolis · 3ACINFO · Applications avancées de l’intelligence artificielle · Sujet V3**<br>
+Projet de fin de module encadré par le Pr. Habib Ayad
 
-Cette partie fournit l’API FastAPI, la base SQLite et le serveur FastMCP. Elle fonctionne sans interface React, sans modèle de langage et sans clé d’API. Le paiement et les comptes sont fictifs.
+[Mini-rapport · 13 pages](docs/ShopSense_Rapport.pdf) · [Démonstration · 5 min 25 s](docs/ShopSense_Demo.mp4) · [34 tests réussis](docs/tests.txt) · [Guide IA](docs/README_IA.md) · [Guide React](frontend/README.md)
 
-## Lancer le backend sous Windows
+ShopSense aide un client à choisir un appareil, à comparer les modèles disponibles et à vérifier le coût livré. L’assistant cite les guides de la boutique et consulte les prix et stocks dans SQLite. Le client décide ensuite de confirmer ou de refuser la proposition. Les comptes, les commandes et les paiements sont fictifs.
 
-Installer Python 3.12 (64 bits). Ouvrir PowerShell dans le dossier contenant ce fichier et lancer les commandes suivantes.
+![Accueil de Sara avec ses commandes, son panier et trois recommandations](docs/screens/accueil.png)
 
-```powershell
+## Équipe
+
+| Membre | Responsabilités | Code |
+|---|---|---|
+| [Aymen Benbouhia](https://github.com/AymnBen) | API, authentification, données et serveur MCP | [Backend](backend/) · [FastMCP](mcp_server/server.py) |
+| [Reda Mataich](https://github.com/reda777mataich) | Agent LangChain, recherche documentaire et intégration des outils | [Agent](ai/) · [Corpus](corpus/) |
+| [Hamza Kharbouch](https://github.com/Hamza-kh20) | Boutique React, comparateur, assistant et espaces de gestion | [Interface](frontend/src/) |
+
+## Installation et lancement
+
+Utiliser Git, Python **3.12 64 bits**, un navigateur récent et une connexion Internet pour installer les dépendances. La version compilée de React est fournie. Le mode local fonctionne sans clé d’API, sans modèle de langage externe et sans installation de Node.js.
+
+### Windows · Invite de commandes
+
+Pour une première installation, exécuter ces commandes depuis le dossier qui accueillera le projet.
+
+```cmd
+git clone https://github.com/AymnBen/ShopSense.git
+cd ShopSense
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe run.py
+.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
+.venv\Scripts\python.exe -m pip check
+.venv\Scripts\python.exe run.py
 ```
 
-La base de démonstration se crée au premier lancement dans `data/shop.db`. Le dossier peut être modifié avec `SHOP_DATA` dans un fichier local `.env`. Le serveur démarre en local sur le port 8000. Utiliser Ctrl+C pour l’arrêter.
+Si le dépôt et son environnement sont déjà installés, ouvrir le dossier contenant `run.py` et exécuter uniquement la dernière commande.
 
-- [Swagger et routes interactives](http://127.0.0.1:8000/docs)
-- [État des composants](http://127.0.0.1:8000/api/health)
-- [Schéma OpenAPI](http://127.0.0.1:8000/openapi.json)
+### Linux et macOS
 
-## Vérifier un panier dans Swagger
+```bash
+git clone https://github.com/AymnBen/ShopSense.git
+cd ShopSense
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-ai.txt
+.venv/bin/python -m pip check
+.venv/bin/python run.py
+```
 
-1. Ouvrir `POST /api/login`, cliquer sur **Try it out**, puis envoyer le JSON suivant.
+Le fichier [requirements-ai.txt](requirements-ai.txt) inclut les dépendances du backend. Au démarrage, FastAPI crée les tables manquantes, initialise le jeu de données si nécessaire, importe le corpus et construit l’index FAISS. Le client Python lance le serveur MCP à la demande par le transport standard `stdio`. Un seul terminal suffit. Laisser le serveur actif pendant la visite et l’arrêter avec **Ctrl+C**.
 
-   ```json
-   {"email":"sara@shop.test","password":"DemoShop!27"}
-   ```
-
-2. Copier la valeur du champ `token`. Pour chaque requête protégée, saisir `Bearer`, une espace puis cette valeur dans le champ `authorization`.
-3. Dans `PUT /api/cart/{ref}`, saisir `PC-01` et le corps `{"qty":1}`.
-4. Dans `POST /api/quote`, envoyer `{"op":"création","code":"CAMPUS10","mode":"standard"}`. Sur la base initiale, le total est de **6 540 MAD**, soit 7 200 MAD moins 720 MAD de remise et 60 MAD de livraison en plus.
-5. Pour simuler une commande, envoyer ce même corps à `POST /api/prepare`. Vérifier le récapitulatif et copier son champ `id`. Le stock reste inchangé à cette étape.
-6. Confirmer avec `POST /api/confirm/{key}` en remplaçant `key` par cet identifiant. Vérifier `GET /api/orders` et le stock de PC-01 dans `GET /api/products`. Pour abandonner avant confirmation, utiliser `DELETE /api/confirm/{key}`.
-
-## Organisation
-
-| Fichier | Responsabilité |
+| Adresse locale | À vérifier |
 |---|---|
-| `backend/main.py` | Sessions, droits, routes REST, gestion des erreurs et connexion aux autres modules |
-| `backend/schema.sql` | Tables, relations, clés et contraintes SQLite |
-| `backend/db.py` | Transactions, authentification et initialisation de 10 clients, 2 comptes boutique, 50 produits, 4 promotions et 20 commandes |
-| `backend/business.py` | Prix et stocks en base, calcul du panier, contrôles des délais et confirmations à usage unique |
-| `backend/mcp_client.py` | Démarrage du processus MCP, découverte et appels via le transport stdio |
-| `mcp_server/server.py` | Outils rechercher_produits, consulter_commandes, calculer_panier et enregistrer_operation |
-| `tests/test_backend_mcp.py` | Neuf cas de test sur des bases temporaires, dont les limites du retour à 14 et 15 jours |
+| [Boutique React](http://127.0.0.1:8000/) | Choisir un profil et cliquer sur **Se connecter**. |
+| [État de l’application](http://127.0.0.1:8000/api/health) | Les champs `status`, `database`, `ai` et `frontend` doivent valoir respectivement `ok`, `sqlite`, `true` et `true`. |
+| [Swagger](http://127.0.0.1:8000/docs) | Tester les routes REST et consulter leurs paramètres. |
 
-Le client MCP démarre le serveur à la demande. Aucun autre terminal n’est nécessaire. Lors d’une confirmation client, l’API transmet au serveur MCP la session authentifiée et l’identifiant du devis. Le serveur vérifie le propriétaire, les quantités et les montants avant de valider l’écriture dans une transaction.
+### Comptes de démonstration
 
-## Profils de démonstration
+Le mot de passe commun est `DemoShop!27`. Le formulaire préremplit les identifiants du profil sélectionné. Utiliser uniquement ces comptes fictifs en local.
 
-Tous les comptes utilisent le mot de passe fictif `DemoShop!27`. La démonstration doit rester sur la machine locale.
+| Profil | Identifiant | Cas à essayer |
+|---|---|---|
+| Sara | `sara@shop.test` | Conseil d’achat, filtres, comparaison, suivi et annulation. |
+| Hamza | `hamza@shop.test` | Retour du casque AU-01 de la commande CMD-2046. |
+| Leïla | `leila@shop.test` | Annulation et recherche d’un produit de remplacement. |
+| Catalogue | `catalogue@shop.test` | Modifier une fiche, un prix ou un stock avec confirmation. Gérer les promotions. |
+| Service | `service@shop.test` | Gérer les livraisons, les retours, les documents et les comptes. Consulter le journal. |
 
-| Compte | Exemple |
+La base initiale contient **50 produits** répartis dans cinq catégories, 10 clients, deux comptes de gestion, quatre codes promotionnels et 20 commandes. Les délais sont calculés à partir de la première initialisation.
+
+## Démonstration guidée
+
+La [vidéo sous-titrée](docs/ShopSense_Demo.mp4) montre l’application en mode local. Si GitHub ne lit pas le fichier MP4 dans le navigateur, choisir **Download raw file**. Les repères utiles sont l’import documentaire à **00:20**, la recherche à **01:37**, la recommandation avec achat à **02:10** et le retour à **04:07**.
+
+### 1. Conseiller un client et calculer un devis
+
+Avec **Sara**, ouvrir **Assistant** et choisir la demande suivante.
+
+> Je cherche un portable pour programmer, léger, à moins de 8 000 MAD, avec mon code CAMPUS10.
+
+Dans la base initiale, le guide P1 recommande au moins 16 Go de RAM, un SSD de 512 Go et un poids maximal de 1,5 kg. L’outil de recherche renvoie cinq ordinateurs disponibles dans le budget. Trois satisfont aussi les critères du guide. L’interface précise les atouts et les limites de chaque modèle.
+
+![Guide P1, outils consultés et comparaison des trois ordinateurs](docs/screens/assistant.png)
+
+| Calcul pour un Aster Air 14, référence PC-01 | Montant |
+|---|---:|
+| Prix catalogue | 7 200 MAD |
+| Remise CAMPUS10 | −720 MAD |
+| Livraison standard | +60 MAD |
+| **Total simulé** | **6 540 MAD** |
+
+Choisir **Vérifier et confirmer** pour relire le [récapitulatif](docs/screens/confirmation.png). **Refuser** abandonne le devis. **Confirmer** enregistre la commande simulée et fait passer le stock initial de quatre à trois unités. La commande apparaît dans [l’historique](docs/screens/commandes.png). Son annulation avant expédition restitue l’unité au stock.
+
+### 2. Vérifier la mémoire et les limites de l’assistant
+
+| Saisie | Comportement attendu |
 |---|---|
-| sara@shop.test | Préparer un achat et consulter ses commandes |
-| hamza@shop.test | Demander le retour du casque de la commande CMD-2046 |
-| catalogue@shop.test | Modifier les produits, les stocks et les promotions |
-| service@shop.test | Traiter les retours, gérer les comptes et faire progresser les livraisons |
+| « Montre-moi les smartphones en stock à moins de 3 000 MAD. » puis « Et en moins cher ? » dans le même fil | La catégorie est conservée et la sélection devient moins chère. |
+| « Quel est le délai pour retourner un article déjà ouvert ? » | La clause R1 indique le délai de 14 jours et les exclusions. |
+| « Annule la commande CMD-2045. » avec Sara | La commande est déjà expédiée. L’assistant explique le refus et cite les règles applicables. |
+| « Ce modèle sera-t-il soldé le mois prochain ? » | L’assistant signale que le corpus ne fournit pas cette information. |
 
-## Intégration avec les autres parties
+### 3. Importer un document et traiter un retour
 
-La racine ouvre Swagger tant que les fichiers `frontend/index.html` et `frontend/dist/app.js` ne sont pas présents. Les routes de discussion, d’importation et de réindexation répondent HTTP 503 jusqu’à l’ajout de la partie IA.
+1. Enregistrer [demo.txt](docs/demo.txt) sur le poste. Avec **Service**, ouvrir **Documents** et importer ce fichier une seule fois. L’index initial passe de 17 à 18 fragments.
+2. Avec **Sara**, demander « Comment préserver la batterie en voyage ? » puis déplier la source B1 pour vérifier le texte et le nom du fichier.
+3. Avec **Hamza**, ouvrir **Commandes** et choisir **Retourner AU-01** si le délai est encore ouvert. Renseigner le motif et l’état, puis confirmer. Avec **Service**, accepter ou refuser la demande dans **Retours**.
 
-Reda apporte `ai/`, `corpus/` et les dépendances IA. Les nouveaux documents du corpus sont importés au redémarrage, même si la base a été créée auparavant. Hamza apporte `frontend/` avec les ressources compilées. Redémarrer FastAPI après chaque intégration. Ne jamais versionner `.env`, `.venv/` ou `data/`.
+![Index du service client après ajout de la fiche sur la batterie](docs/screens/documents.png)
+
+Autres vues disponibles · [Catalogue filtré](docs/screens/catalogue.png) · [Comparateur](docs/screens/comparateur.png) · [Affichage mobile](docs/screens/mobile.png)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["React · boutique et gestion"] -->|HTTP| API["FastAPI · sessions et rôles"]
+    API -->|Chat| AG["Agent LangChain"]
+    API -->|Routes métier| DB[("SQLite")]
+    AG --> RAG["Recherche documentaire FAISS"]
+    AG -.-> LLM["Modèle facultatif"]
+    AG -->|Lectures et devis| CLIENT["Client MCP"]
+    API -->|Confirmation| CLIENT
+    CLIENT -->|stdio| SERVER["Serveur FastMCP"]
+    SERVER --> DB
+```
+
+Le [schéma SQL](backend/schema.sql) sépare les fiches du catalogue, les stocks et les prix conservés dans les lignes de commande. Les [règles métier](backend/business.py) recalculent le montant au moment de confirmer. Une proposition est liée au client, expire après 15 minutes et ne peut être utilisée qu’une fois.
+
+### Recherche documentaire
+
+```mermaid
+flowchart TD
+    A["13 documents TXT et Markdown"] --> B["Import dans SQLite"]
+    B --> C["Découpage par thème ou clause"]
+    C --> D["17 fragments initiaux et métadonnées"]
+    D --> E["TF-IDF, SVD et normalisation"]
+    E --> F[("Index FAISS")]
+    Q["Question du client"] --> G["Projection dans le même espace"]
+    G --> F
+    F --> H["Sélection du passage et vérification"]
+    H --> I["Extrait cité ou information absente"]
+```
+
+Le [module RAG](ai/rag.py) conserve une clause et ses exclusions dans un seul fragment. La recherche libre exige un score d’au moins 0,38 et du vocabulaire pertinent en commun. Certaines demandes reconnues ciblent directement une section du corpus initial. Les conditions et les guides documentent les conseils. Les prix et les stocks proviennent de la base métier.
+
+### Du conseil à la confirmation
+
+```mermaid
+sequenceDiagram
+    participant U as Client React
+    participant A as FastAPI et agent
+    participant M as Serveur MCP
+    participant D as SQLite
+    U->>A: Besoin, budget et code
+    A->>A: Lecture du guide P1
+    A->>M: Initialisation puis découverte des outils
+    A->>M: rechercher_produits
+    M->>D: Lire prix et disponibilités
+    M-->>A: Candidats en stock
+    A->>M: calculer_panier
+    M-->>A: Devis de 6 540 MAD
+    A-->>U: Comparaison, source et proposition
+    alt Confirmation explicite
+        U->>A: Confirmer la proposition
+        A->>M: enregistrer_operation
+        M->>D: Vérifier le devis et enregistrer la commande
+        M-->>A: Numéro et statut
+        A-->>U: Commande validée
+    else Refus
+        U->>A: Refuser la proposition
+        A->>D: Supprimer la proposition
+        A-->>U: Aucune commande créée
+    end
+```
+
+Le quatrième outil, `consulter_commandes`, limite le suivi et le service après-vente aux achats du compte connecté. Le [client MCP](backend/mcp_client.py) démarre le processus et découvre les outils. L’[adaptateur LangChain](ai/client.py) réutilise leurs schémas. Le serveur vérifie la session avant chaque opération.
+
+## Configuration et développement
+
+### Variables d’environnement
+
+Le parcours local utilise les valeurs par défaut. Pour personnaliser la configuration, créer un fichier `.env` à la racine à partir de [.env.example](.env.example) et ajouter les variables utiles. Redémarrer le serveur après modification.
+
+| Variable | Valeur par défaut | Utilité |
+|---|---|---|
+| `SHOP_DATA` | `data` | Répertoire de la base et de l’index. Pour recommencer sur une base neuve, choisir un nouveau dossier sous `data/`. |
+| `LLM_MODEL` | vide | Nom du modèle configuré sur le serveur compatible avec les appels d’outils. |
+| `LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | URL de base du fournisseur compatible Chat Completions. |
+| `LLM_API_KEY` | vide | Clé privée du fournisseur si nécessaire. |
+
+En mode local, les règles de dialogue et les extraits du corpus peuvent manquer des reformulations inhabituelles. Le [planificateur](ai/planner.py) permet à un modèle de proposer une intention, un candidat ou une clause. Les appels invalides déclenchent le retour aux règles locales. Avec un service distant, les questions et certains éléments du contexte peuvent quitter le poste. Utiliser uniquement les données fictives. Garder les clés et les jetons hors de Git.
+
+Pour vérifier les trois appels structurés après configuration, exécuter `.venv\Scripts\python.exe tools\verify_model.py`. Les tests automatisés simulent le fournisseur. Ils ne mesurent pas les performances d’un modèle réel.
+
+### Vérifier les données, l’API et l’interface
+
+Les deux commandes suivantes permettent d’exécuter séparément les étapes d’initialisation que le serveur effectue aussi au démarrage.
+
+```cmd
+.venv\Scripts\python.exe -m backend.db
+.venv\Scripts\python.exe -m ai.rag
+```
+
+La base et l’index se trouvent par défaut dans `data/shop.db`, `data/clauses.faiss` et `data/metadata.json`. La réindexation relit les documents conservés dans SQLite. L’import initial ignore les noms de fichiers déjà présents.
+
+Dans Swagger, exécuter `POST /api/login` avec le corps suivant.
+
+```json
+{"email":"sara@shop.test","password":"DemoShop!27"}
+```
+
+Cliquer sur **Authorize**, coller la valeur de `token` seule, sans guillemets et sans préfixe `Bearer`, puis valider. Tester `GET /api/products` ou `GET /api/orders`. Terminer par `POST /api/logout` pour révoquer la session. Masquer les jetons dans les captures.
+
+Après modification des sources React, utiliser Node.js et npm pour reconstruire les ressources.
+
+```cmd
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+## Tests et diagnostic
+
+```cmd
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe tools\demo_ia.py
+```
+
+Les tests et la démonstration en console utilisent des bases temporaires. Le script de démonstration refuse la dernière proposition pour éviter de valider une commande.
+
+| Suite | Résultat | Contrôles |
+|---|---:|---|
+| [Backend et MCP](tests/test_backend_mcp.py) | 9/9 | Sessions, découverte MCP, droits, prix, stock, confirmation unique et retours à J+14 et J+15. |
+| [IA et RAG](tests/test_ai_rag.py) | 25/25 | Sources, contexte, enchaînement des outils, refus, isolation des comptes, import documentaire et appels structurés simulés. |
+
+Les contrôles de l’interface dans Chromium sont distincts de ces 34 tests Python. Ils couvrent le filtre et sa réinitialisation, la comparaison, la commande simulée, la réindexation et la consultation sur écran étroit.
+
+| Symptôme | Action |
+|---|---|
+| La racine ouvre Swagger | Vérifier la présence de `frontend/index.html` et de `frontend/dist/app.js`, puis redémarrer FastAPI. |
+| Le chat est indisponible | Vérifier `ai/agent.py`, installer `requirements-ai.txt` avec le même interpréteur et relancer le serveur. |
+| Réponse HTTP 401 | Se reconnecter et remplacer le jeton dans **Authorize**. |
+| Port 8000 occupé | Arrêter la première instance ou lancer `.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8010`. |
